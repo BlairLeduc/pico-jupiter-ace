@@ -10,9 +10,9 @@ ROM, a 32×24 character display from 768 bytes of screen RAM and 1 KiB of
 character RAM, a 40-key matrix, and a one-bit speaker and tape port.
 
 **Status, 2026-10-05: all sixteen milestones (M0–M15) are done**
-(`docs/design.md` §15). The record of each (what was verified, on which
+(`docs/design.md` §15); later work is logged by date. The record of each (what was verified, on which
 board, on what date, and what was not checked) is in
-`docs/milestones.md`. Add to it there for any later milestone. The
+`docs/milestones.md`. Add to it there for any later work. The
 board used throughout is a Plus 2 W, id `7458DC82A89AAC12`, at 150 MHz.
 
 **Settled decisions** (`docs/design.md` §18, 2026-10-03): the power-on
@@ -205,6 +205,18 @@ From `hardware-notes.md` §10. Each one cost real debugging time on pico-atom:
   write POWMAN scratch 0–2: the shell owns them. Verified on a Plus 2 on
   2026-10-28: settings saved, *Exit to shell*, and the file's time correct
   in the shell; with no card, *Exit to shell* refused.
+- **The files' time** (`rtc.c`, design.md §10.1): the shell's clock first,
+  then a DS3231 on GP4/GP5 in the settings file's `timezone` (a POSIX TZ
+  string, `tz.c`; UTC by default), then 2026-01-01 00:00. The chip is read
+  once, at boot, and only with `PICO_ACE_UART=OFF`: the development build
+  has UART1 on its pins. Neither clock is ever set. Verified
+  with a DS3231 on 2026-12-19: powered on without the shell, a saved state's
+  file had the correct date and time.
+- **The `.uf2` describes itself** (`info.c`, design.md §4.1): name, version,
+  description and build date as binary info, for `picotool info` and the
+  shell's `uf2info`. The version and date come from `cmake/version.cmake` at
+  build time. Keep a description in `CMakeLists.txt` to 30 characters, and
+  give one to any new image.
 - **Core 0 never calls `printf` once the guest runs.** It logs into a ring
   that core 1 drains.
 - Poll the keyboard from core 1's loop in thread context. Build held-key

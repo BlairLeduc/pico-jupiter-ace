@@ -68,6 +68,11 @@ This makes `build/pico-release/pico-ace.uf2`. Hold BOOTSEL on the Pico
 while connecting it to a computer, and copy the `.uf2` onto the drive
 that appears. One image runs on all three boards.
 
+If you use the [PicoCalc shell](https://github.com/BlairLeduc/picocalc-shell),
+copy the `.uf2` to the folder on the card where the shell finds its programs
+instead, and type its name to run it. The shell's `uf2info` shows the
+emulator's version and the day it was built.
+
 ## The SD card
 
 The card is optional. Without one the Ace runs with its defaults, and has
@@ -205,6 +210,14 @@ Ace off and on again as the new machine. The program in memory is lost,
 so save it first. The tape stays in the deck. To start as another machine
 every time, choose *Save settings* afterwards.
 
+### Returning to the shell
+
+*Exit to shell* on the menu's first page goes back to the PicoCalc shell,
+if UF2 Loader started the emulator and the card holds the shell as
+`/BOOT2350.UF2`. The program in memory is lost, so save it first. If the
+emulator cannot go back, or a recording is not on the card yet, the menu's
+bottom row says why.
+
 ### Game layouts
 
 Ace games read the keyboard themselves, and many move on keys that are
@@ -265,6 +278,7 @@ perf_line = off        # the emulator's own figures along the top; or on
 status    = on         # the tape along the bottom; or off
 backlight = 8          # 1-15, as the menu shows it; leave out to keep the last
 fast_tape = on         # off: the Ace reads and writes the tape's signal
+timezone  = UTC0       # for a DS3231 clock chip's time, such as EST5EDT
 ```
 
 > [!NOTE]
@@ -276,12 +290,32 @@ a space, starts a comment. A line that is wrong is skipped and the rest
 are used, and so is a tape or layout the card does not have; the menu's
 bottom row and the *About* page name the first problem.
 
+Files the emulator writes are dated by the PicoCalc shell's clock, in local
+time. When you start the emulator without the shell, it uses a DS3231 clock
+chip on GP4 and GP5 if you have added one. That chip holds UTC, so set
+`timezone` to have the dates in local time. It takes the same strings as the
+shell's `TZ`: the zone's name and the hours it is *behind* UTC, then the
+summer-time zone and its rules if it has one. For example:
+
+| | |
+|---|---|
+| US and Canada, Eastern | `EST5EDT` |
+| UK | `GMT0BST,M3.5.0/1,M10.5.0` |
+| Central Europe | `CET-1CEST,M3.5.0,M10.5.0/3` |
+| Sydney | `AEST-10AEDT,M10.1.0,M4.1.0/3` |
+| India | `IST-5:30` |
+
+With neither clock, files are dated 1 January 2026. The chip is read only by
+the build made with `-DPICO_ACE_UART=OFF`, since the other has its log on
+those pins.
+
 *Save settings* on the menu's first page writes what is in force: the
 machine as it is running, the volume, the backlight, the status and perf
 lines, fast tape, the layout you chose, and the tape you put in the deck. It edits the file
 rather than replacing it. A line it changes keeps its place and its
 comment, and a setting the file does not mention is added at the end,
-only if it differs from its default. Anything else is left as it is. A
+only if it differs from its default. Anything else is left as it is, and
+so is `timezone`, which the menu does not set. A
 layout chosen by loading a file is not saved, since you did not choose
 it. With no file on the card, the save makes one.
 

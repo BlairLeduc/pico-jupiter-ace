@@ -3,7 +3,30 @@
 What each milestone verified, on which board, on what date, and what was
 not checked, newest first. `design.md` §15.2 holds each milestone's scope
 and done-when criteria; this file keeps the full record, moved here from
-`CLAUDE.md` on 2026-10-06.
+`CLAUDE.md` on 2026-10-06. Work after M15 is recorded here too, by date.
+
+**After M15: the files' time without the shell, and what the `.uf2` says of
+itself** (`src/port/rtc.c`, `info.c`; `src/core/ds3231.c`, `tz.c`,
+`calendar.c`, `settings.c`; `cmake/version.cmake`), 2026-12-19, ported from
+pico-atom's `43d48c8`. Without the shell's clock, files are dated by a DS3231
+on GP4/GP5 in the settings file's new `timezone` (design.md §10.1, §10.6).
+Both images carry their version, description and build date as binary info
+(§4.1). On the workstation, all 29 host tests pass in Debug, ZEXDOC and
+ZEXALL included; `test_settings` fails when a save is let touch `timezone`,
+the control. Both builds are clean with gcc 15.2, and `picotool` and the
+shell's own `bininfo.c` read the right details back from the `.uf2`s. The
+owner ran the build that ships on a board with a DS3231 fitted: powered on
+straight into the emulator, without the shell, a saved state's file had the
+correct date and time. **Not checked:** the fixed date with neither clock.
+The board's id was not recorded.
+
+**After M15: Exit to shell, and files stamped with the shell's time**
+(`src/port/menu.c`, `diskio.c`; `src/core/fattime.c`), on a Plus 2,
+2026-10-28, ported from pico-atom's `671a91d`: started from the shell,
+settings saved, *Exit to shell*, and the file's time was correct in the
+shell; with no card, *Exit to shell* refused. **Not checked:** the refusal
+for an unsaved recording or for firmware the loader did not start, and a
+stamp after the shell's offset has changed (design.md §10.1, §12).
 
 **M15, finish** (`src/core/keylayout.c`, `status.c`, `keymap_picocalc.c`,
 `settings.c`; `src/port/menu.c`, `keymapio.c`, `display.c`, `tapeio.c`;

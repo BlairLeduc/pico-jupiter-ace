@@ -102,3 +102,9 @@ files on the card are stamped with (§10.1).
 It is taken here under the GPL-3.0-or-later, this project's licence. To
 update it, copy the file again unchanged and record the new commit above.
 
+`src/core/tz.c` and `src/core/calendar.c`, which came here from pico-atom, are
+adapted from the same project's `src/core/clock.c` at commit
+`a84294338a69c8aea595705abc683870bee7dfca`, under the GPL-3.0-or-later: the
+reader for POSIX TZ strings, and the calendar, which is Howard Hinnant's
+published `days_from_civil` and `civil_from_days`.
+

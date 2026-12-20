@@ -3,6 +3,7 @@
  * ROM. Brought from pico-atom with its keys changed for the Ace's.
  */
 
+#include <stdio.h>
 #include <string.h>
 
 #include "settings.h"
@@ -56,6 +57,31 @@ int main(void) {
           "3K, with a stranger after it");
     CHECK(parse(&s, "layout = Standard\n", &line) == SET_OK && !s.layout[0], "standard");
     CHECK(parse(&s, "boot_tape =   \n", &line) == SET_OK && !s.boot_tape[0], "empty means none");
+
+    /* ---- the time zone, a POSIX TZ string (§10.1) ---------------------- */
+    CHECK(tz_local(&d.timezone, 1000000000) == 1000000000, "UTC by default");
+    CHECK(parse(&s, "timezone = GMT0BST,M3.5.0/1,M10.5.0   # London\n", &line) == SET_OK &&
+          tz_local(&s.timezone, 1783000000) == 1783000000 + 3600, "London in July");
+    CHECK(parse(&s, "timezone = Europe/London\n", &line) == SET_BAD_VALUE && line == 1 &&
+          memcmp(&s, &d, sizeof s) == 0, "a name is refused, and changes nothing");
+    {
+        /* The menu does not set it, so a save leaves its line alone, good
+         * or refused; the volume is the control that a save writes. */
+        static const char *const zone[] = { "timezone = EST5EDT  # home\n",
+                                            "timezone = Europe/London\n",
+                                            "timezone = Europe/London\ntimezone = UTC0\n" };
+        for (size_t i = 0; i < sizeof zone / sizeof zone[0]; i++) {
+            char text[128], want[128];
+            const char *got;
+            size_t n;
+            snprintf(text, sizeof text, "%svolume = 8\n", zone[i]);
+            snprintf(want, sizeof want, "%svolume = 3\n", zone[i]);
+            (void)parse(&s, text, &line);
+            s.volume = 3u;
+            CHECK(settings_rewrite(text, strlen(text), &s, &got, &n) == SET_OK &&
+                  n == strlen(want) && memcmp(got, want, n) == 0, "a save keeps %s", zone[i]);
+        }
+    }
 
     /* ---- comments after a value --------------------------------------- */
     CHECK(parse(&s, "ram = 3k   # the stock machine\r\n"

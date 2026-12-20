@@ -14,7 +14,9 @@ option(PICO_ACE_HOST "Build the portable core and its host tests, with no Pico S
 set(PICO_ACE_CORE_SOURCES
     src/core/ace.c
     src/core/beeper.c
+    src/core/calendar.c
     src/core/cassette.c
+    src/core/ds3231.c
     src/core/fattime.c
     src/core/keylayout.c
     src/core/keymap_picocalc.c
@@ -29,6 +31,7 @@ set(PICO_ACE_CORE_SOURCES
     src/core/snapshot.c
     src/core/status.c
     src/core/tape.c
+    src/core/tz.c
     src/core/z80.c
 )
 
@@ -158,9 +161,10 @@ else()
     set(PICO_ACE_RAM_TIER 2 CACHE STRING "Hot-code SRAM tier, 0-2 (src/core/hot.h)")
     target_compile_definitions(pico_ace_core PRIVATE PICO_ACE_RAM_TIER=${PICO_ACE_RAM_TIER})
 
-    # The firmware's version, git describe --always --dirty, for the
-    # banner. A target that always runs, so it is taken at build time; the
-    # header only changes when the text does.
+    # The firmware's version, git describe --always --dirty, and the day's
+    # date, for the banner, the About page and info.c. A target that always
+    # runs, so it is taken at build time; the header only changes when the
+    # text does.
     set(PICO_ACE_GENERATED ${CMAKE_BINARY_DIR}/generated)
     add_custom_target(pico_ace_version ALL
         COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}
@@ -179,6 +183,13 @@ else()
         target_include_directories(${target} PRIVATE src/port ${PICO_ACE_GENERATED})
         target_compile_options(${target} PRIVATE ${PICO_ACE_WARNINGS})
         add_dependencies(${target} pico_ace_version)
+
+        # What the .uf2 says of itself, to picotool and the PicoCalc
+        # shell's uf2info (info.c, design.md §4.1). Each image gives its
+        # description below, 30 characters at most, to stay on one row of
+        # uf2info's 40.
+        target_sources(${target} PRIVATE src/port/info.c)
+        target_compile_definitions(${target} PRIVATE PICO_NO_BI_PROGRAM_BUILD_DATE=1)
 
         # clk_peri does not follow clk_sys by default; the SPI baud and the
         # audio carrier are re-applied in code as well (hardware-notes.md §3).
@@ -259,6 +270,7 @@ else()
         src/port/main.c
         src/port/menu.c
         src/port/park.c
+        src/port/rtc.c
         src/port/sd.c
         src/port/settingsio.c
         src/port/shotio.c
@@ -269,6 +281,7 @@ else()
         src/port/textpage.c
     )
     pico_ace_firmware(pico-ace)
+    pico_set_program_description(pico-ace "Jupiter Ace emulator")
     # picocalc_shell.h, the shell's return call and its time (design.md §12).
     target_include_directories(pico-ace SYSTEM PRIVATE third_party/picocalc-shell)
     if (PICO_ACE_BOOT_RAM)
@@ -301,6 +314,7 @@ else()
         src/port/bench_main.c
     )
     pico_ace_firmware(pico-ace-bench)
+    pico_set_program_description(pico-ace-bench "pico-ace's Z80 alone, timed")
     target_link_libraries(pico-ace-bench pico_ace_bench)
     set(PICO_ACE_ZEXDOC ${CMAKE_CURRENT_SOURCE_DIR}/test/suites/zexdoc.com)
     if (EXISTS ${PICO_ACE_ZEXDOC})
