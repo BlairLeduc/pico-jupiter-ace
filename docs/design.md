@@ -456,9 +456,11 @@ becomes `ace_`.
 src/core/    config.h  hot.h  z80.c  ace.c  render.c  romfont.c  snappool.c  beeper.c
              keymatrix.c  keymap_picocalc.c  keylayout.c  tape.c  cassette.c
              tap.c  snap_ace.c  snapshot.c  settings.c  status.c
+             fattime.c  calendar.c  ds3231.c  tz.c
 src/port/    main.c  core0.c  core1.c  menu_*.c  board.c  lcd.c  display.c
              southbridge.c  kbd.c  audio.c  log.c  sd.c  diskio.c  storage.c
              roms.c  tapeio.c  snapio.c  settingsio.c  keymapio.c  textpage.c
+             rtc.c  info.c
 test/host/   one binary per area; test_util.h (CHECK, TEST_DONE); guest.c; golden/
 tools/       build.sh  flash.sh  uart-log.sh  uart-type.sh  perf-run.sh
              perf-summary.sh  soak.sh  soak-check.py  fetch-test-suites.sh  trace/
@@ -468,6 +470,14 @@ cmake/       pico_sdk_import.cmake  version.cmake
 The build options are `-DPICO_ACE_HOST=ON` for the host build,
 `-DPICO_ACE_UART=OFF` for the build that ships, `PICO_ACE_RAM_TIER`, and
 `PICO_ACE_BOOT_*`.
+
+**What the image says of itself**, since 2026-12-19: each `.uf2` carries its
+name, version, a one-line description and the build date as the SDK's binary
+info (`info.c`), which `picotool info` and the PicoCalc shell's `uf2info`
+show. The version and the date are taken at build time by `version.cmake`,
+since the SDK's own date goes stale in an incremental build. Both builds were
+read back on the workstation with `picotool` and with the shell's own reader
+(its `bininfo.c`).
 
 **Split `main.c` and the menu from the start.** pico-atom's `main.c` (core 1's
 loop, parking, boot media, UART keys, measurement) and `menu.c` each grew to
@@ -1085,18 +1095,37 @@ card is optional: the ROM is in the firmware (§10.2), and without a card the
 machine runs on the defaults, with no tapes or saved states.
 
 A file is stamped with the **PicoCalc shell's time** (`get_fattime()` in
-`diskio.c`, `fattime.c`), as pico-atom's are. The shell keeps UTC in the
+`rtc.c`, `fattime.c`), as pico-atom's are. The shell keeps UTC in the
 RP2350's always-on timer, which survives its reboot into the emulator, and
 its local offset in POWMAN's scratch registers; `picocalc_shell_time()`
 reads both. The stamp is local time at the offset the shell had when it
-started the emulator. With no clock set (a power-on that started the
-emulator without the shell, or a copy installed from BOOTSEL), it is
-2026-01-01 00:00, the date `FF_FS_NORTC` gave before. The calendar is in
-the core and `test_fattime` checks it against the system's `gmtime` across
+started the emulator. The emulator only reads the clock and never sets it.
+The calendar is in the core (`calendar.c`) and `test_fattime` checks it against the system's `gmtime` across
 FAT's 1980–2107. Verified on a Plus 2 on 2026-10-28: with the emulator
 started from the shell, Save settings wrote the settings file, and back in
-the shell its date and time were correct. Not checked: the unset clock's
-fixed date, and a stamp after the shell's offset has changed.
+the shell its date and time were correct. Not checked: a stamp after the
+shell's offset has changed.
+
+With the shell's clock not set (a power-on that started the emulator without
+the shell, or a copy installed from BOOTSEL), the time comes from a
+**DS3231** if one is fitted on `i2c0` at GP4 and GP5 (HW §1.1), since
+2026-12-19, as pico-atom's does. The chip holds UTC, as the shell writes it,
+and the shell's offset is not known then, so the settings file's `timezone`
+(§10.6) gives the zone, UTC by default. It is a POSIX TZ string, as the
+shell's `TZ` is, so daylight-saving time follows the date (`tz.c`). It does
+not touch the shell's time, which has its own offset. A chip whose OSF bit
+says it lost the time is not believed, and neither are registers that are
+not a date. The chip is read once, on core 1 before the card is mounted,
+and the microsecond timer runs on from there. If either pin is held low,
+the bus is not idle or is not a bus, and nothing is driven. The development
+build has UART1 on those pins and never looks for the chip.
+
+With neither clock, the stamp is 2026-01-01 00:00, the date `FF_FS_NORTC`
+gave before. `test_ds3231` checks the decoding against `gmtime` across
+2000–2199, and that what is not a time is refused; `test_tz` checks the zones
+against the system's `localtime` over 2000–2037. The owner ran
+the build that ships from the shell's card on 2026-12-19 and reported that
+it works; whether a chip was fitted, and the fixed date, were not recorded.
 
 ### 10.2 The ROM
 
@@ -1307,7 +1336,11 @@ layout's name, at most 16 characters, or `standard`, the default),
 `perf_line` (`on`/`off`, default `off`), `fast_tape` (`on`/`off`,
 default `on`: the trap, or the signal, §10.4; added in M13), and, as
 pico-atom has them (M15), `status` (`on`/`off`, default `on`) and
-`backlight` (1–15; unset leaves the panel's own). Names and values are read in either
+`backlight` (1–15; unset leaves the panel's own), and `timezone` (a POSIX TZ
+string, such as `EST5EDT` or `GMT0BST,M3.5.0/1,M10.5.0`, default UTC: the zone
+a DS3231's time is stamped on files in, §10.1; added on 2026-12-19). The menu
+does not set `timezone`, so a save leaves its line as it stands, right or
+wrong. Names and values are read in either
 case, and a `#` at the start of a line or after a space begins a comment.
 Build-time `BOOT_*` overrides win (EL §13.1); M9 has `PICO_ACE_BOOT_RAM`.
 

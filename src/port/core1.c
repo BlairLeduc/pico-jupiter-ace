@@ -17,6 +17,7 @@
 #include "log.h"
 #include "menu.h"
 #include "park.h"
+#include "rtc.h"
 #include "southbridge.h"
 #include "status.h"
 #include "tapeio.h"
@@ -87,8 +88,11 @@ void core1_main(void) {
     /* 3. The card's settings, before the machine, because `ram` is the
      *    machine (design.md §10.6). Core 0 is waiting, so this is a job
      *    at a boundary like any parked one (§4.5); the card is optional,
-     *    and without one the defaults stand. */
+     *    and without one the defaults stand. The time is found first, as
+     *    any write to the card is stamped with it (§10.1). */
+    rtc_init();
     card_boot(&g_boot.settings, &g_boot.job);
+    rtc_set_zone(&g_boot.settings.timezone);
     g_boot.cfg = settingsio_state();
     g_boot.cfg_bytes = settingsio_bytes();
     snprintf(g_boot.cfg_error, sizeof g_boot.cfg_error, "%s", settingsio_error());

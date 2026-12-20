@@ -2,12 +2,14 @@
 # system compiler and no Pico SDK. One binary per area; exit 77 is a skip.
 
 set(PICO_ACE_HOST_TESTS
+    test_ds3231
     test_fattime
     test_keymap
     test_settings
     test_shot
     test_skeleton
     test_status
+    test_tz
     test_z80_behaviour
     test_z80_fuse
 )
