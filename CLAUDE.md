@@ -210,8 +210,8 @@ From `hardware-notes.md` §10. Each one cost real debugging time on pico-atom:
   string, `tz.c`; UTC by default), then 2026-01-01 00:00. The chip is read
   once, at boot, and only with `PICO_ACE_UART=OFF`: the development build
   has UART1 on its pins. Neither clock is ever set. The owner
-  reported the release build working on the board on 2026-12-19; whether a
-  chip was fitted was not recorded.
+  reported the release build working on a board with the chip on 2026-12-19;
+  whether a file was stamped from it, not the shell's clock, was not recorded.
 - **The `.uf2` describes itself** (`info.c`, design.md §4.1): name, version,
   description and build date as binary info, for `picotool info` and the
   shell's `uf2info`. The version and date come from `cmake/version.cmake` at
