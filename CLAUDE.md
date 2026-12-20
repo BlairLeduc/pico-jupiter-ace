@@ -209,9 +209,9 @@ From `hardware-notes.md` §10. Each one cost real debugging time on pico-atom:
   then a DS3231 on GP4/GP5 in the settings file's `timezone` (a POSIX TZ
   string, `tz.c`; UTC by default), then 2026-01-01 00:00. The chip is read
   once, at boot, and only with `PICO_ACE_UART=OFF`: the development build
-  has UART1 on its pins. Neither clock is ever set. The owner
-  reported the release build working on a board with the chip on 2026-12-19;
-  whether a file was stamped from it, not the shell's clock, was not recorded.
+  has UART1 on its pins. Neither clock is ever set. Verified
+  with a DS3231 on 2026-12-19: powered on without the shell, a saved state's
+  file had the correct date and time.
 - **The `.uf2` describes itself** (`info.c`, design.md §4.1): name, version,
   description and build date as binary info, for `picotool info` and the
   shell's `uf2info`. The version and date come from `cmake/version.cmake` at

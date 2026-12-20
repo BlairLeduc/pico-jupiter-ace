@@ -1132,10 +1132,10 @@ build has UART1 on those pins and never looks for the chip.
 With neither clock, the stamp is 2026-01-01 00:00, the date `FF_FS_NORTC`
 gave before. `test_ds3231` checks the decoding against `gmtime` across
 2000–2199, and that what is not a time is refused; `test_tz` checks the zones
-against the system's `localtime` over 2000–2037. The owner ran the build that
-ships on a board with a DS3231 on 2026-12-19 and reported that it works; whether a
-file was stamped from the chip rather than the shell's clock, and the fixed
-date, were not recorded.
+against the system's `localtime` over 2000–2037. Verified by the
+owner on 2026-12-19, on a board with a DS3231 and the build that ships:
+powered on straight into the emulator, without the shell, a saved state's
+file had the correct date and time. Not checked: the fixed date.
 
 ### 10.2 The ROM
 

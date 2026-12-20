@@ -15,9 +15,10 @@ Both images carry their version, description and build date as binary info
 ZEXALL included; `test_settings` fails when a save is let touch `timezone`,
 the control. Both builds are clean with gcc 15.2, and `picotool` and the
 shell's own `bininfo.c` read the right details back from the `.uf2`s. The
-owner ran the build that ships on a board with a DS3231 fitted and reported
-that it works. **Not recorded:** the board's id, whether a file was stamped
-from the chip rather than the shell's clock, and the fixed date with neither.
+owner ran the build that ships on a board with a DS3231 fitted: powered on
+straight into the emulator, without the shell, a saved state's file had the
+correct date and time. **Not checked:** the fixed date with neither clock.
+The board's id was not recorded.
 
 **After M15: Exit to shell, and files stamped with the shell's time**
 (`src/port/menu.c`, `diskio.c`; `src/core/fattime.c`), on a Plus 2,
