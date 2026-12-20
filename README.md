@@ -68,6 +68,11 @@ This makes `build/pico-release/pico-ace.uf2`. Hold BOOTSEL on the Pico
 while connecting it to a computer, and copy the `.uf2` onto the drive
 that appears. One image runs on all three boards.
 
+If you use the [PicoCalc shell](https://github.com/BlairLeduc/picocalc-shell),
+copy the `.uf2` to the folder on the card where the shell finds its programs
+instead, and type its name to run it. The shell's `uf2info` shows the
+emulator's version and the day it was built.
+
 ## The SD card
 
 The card is optional. Without one the Ace runs with its defaults, and has
@@ -204,6 +209,14 @@ page changes it: left and right choose, and *Apply and restart* turns the
 Ace off and on again as the new machine. The program in memory is lost,
 so save it first. The tape stays in the deck. To start as another machine
 every time, choose *Save settings* afterwards.
+
+### Returning to the shell
+
+*Exit to shell* on the menu's first page goes back to the PicoCalc shell,
+if UF2 Loader started the emulator and the card holds the shell as
+`/BOOT2350.UF2`. The program in memory is lost, so save it first. If the
+emulator cannot go back, or a recording is not on the card yet, the menu's
+bottom row says why.
 
 ### Game layouts
 

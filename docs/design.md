@@ -19,11 +19,12 @@ This document applies the lessons. It does not repeat them. Where a decision
 just follows a lesson, it cites the lesson and moves on, and the space goes
 to what is different about the Ace.
 
-**Status, 2026-10-05.** M0 to M14 are done (§15.2): the Z80 and the Ace
+**Status, 2026-12-19.** M0 to M15 are done (§15.2): the Z80 and the Ace
 on the host and on the board, video, the keyboard, audio, the card, the
-menu, tape by trap and by signal, snapshots, the performance pass and
-the video circuit's wait states, each
-with what was checked on the device recorded under its milestone. Every number about the Ace below comes from secondary knowledge
+menu, tape by trap and by signal, snapshots, the performance pass, the
+video circuit's wait states and the finish, each
+with what was checked on the device recorded under its milestone. What was
+added after M15 is in `milestones.md`. Every number about the Ace below comes from secondary knowledge
 until §16's table says otherwise. Every performance figure is an
 **estimate** and is labelled as one (EL §14.4) until a milestone measures
 it on the board; the measurements are recorded under their milestones and
@@ -455,16 +456,20 @@ becomes `ace_`.
 ```
 src/core/    config.h  hot.h  z80.c  ace.c  render.c  romfont.c  snappool.c  beeper.c
              keymatrix.c  keymap_picocalc.c  keylayout.c  tape.c  cassette.c
-             tap.c  snap_ace.c  snapshot.c  settings.c  status.c
+             snap_ace.c  snapshot.c  settings.c  status.c  shot.c  sha1.c
              fattime.c  calendar.c  ds3231.c  tz.c
-src/port/    main.c  core0.c  core1.c  menu_*.c  board.c  lcd.c  display.c
-             southbridge.c  kbd.c  audio.c  log.c  sd.c  diskio.c  storage.c
-             roms.c  tapeio.c  snapio.c  settingsio.c  keymapio.c  textpage.c
-             rtc.c  info.c
+src/port/    main.c  core0.c  core1.c  park.c  handoff.c  menu.c  textpage.c
+             board.c  lcd.c  display.c  southbridge.c  kbd.c  audio.c  log.c
+             sd.c  diskio.c  fatfs/ffconf.h  storage.c  card.c  tapeio.c
+             snapio.c  settingsio.c  keymapio.c  shotio.c  rtc.c  info.c
+             bench_main.c
+src/bench/   bench.c, M2's workloads, for the host test and the bench image
 test/host/   one binary per area; test_util.h (CHECK, TEST_DONE); guest.c; golden/
 tools/       build.sh  flash.sh  uart-log.sh  uart-type.sh  perf-run.sh
-             perf-summary.sh  soak.sh  soak-check.py  fetch-test-suites.sh  trace/
-cmake/       pico_sdk_import.cmake  version.cmake
+             perf-summary.sh  soak.sh  soak-check.py  swd-counters.py
+             uart-hold.sh  uart-screen.sh  fetch-test-suites.sh
+             trace-diff.py  trace/  ace-reference.py  mame/
+cmake/       pico_sdk_import.cmake  version.cmake  embed_rom.cmake
 ```
 
 The build options are `-DPICO_ACE_HOST=ON` for the host build,
@@ -482,7 +487,9 @@ read back on the workstation with `picotool` and with the shell's own reader
 **Split `main.c` and the menu from the start.** pico-atom's `main.c` (core 1's
 loop, parking, boot media, UART keys, measurement) and `menu.c` each grew to
 about 1,200 lines, the two largest files in the tree. Here core 0's loop,
-core 1's loop and each menu page get their own file.
+core 1's loop and each menu page get their own file. (As built, the cores'
+loops and parking are split out of `main.c`, and the menu's pages share one
+`menu.c`.)
 
 ### 4.2 The core API
 
@@ -557,8 +564,10 @@ Atom part:
 | `core/sha1.*` | not needed in the firmware (the ROM is checked at build time, §10.2); kept only if a host tool wants it |
 | `core/hot.h` | SRAM tiers by section name, with no SDK include |
 | `core/settings.*` | parser and in-place rewriter with every rule of EL §8.7. Only the keys change |
+| `core/fattime.*`, `calendar.*`, `ds3231.*`, `tz.*`, `port/rtc.*` | the time files are stamped with (§10.1), with their tests. Only `rtc.c`'s logging and its notes on the pins change: the Ace has no user port |
+| `port/info.c` | the version and build date in the `.uf2` (§4.1) |
 | `core/status.*` | perf line and `PAUSED` formatting. The deck fields change |
-| `tools/*`, `cmake/version.cmake`, `.github/workflows/ci.yml` | build, flash with `reset halt`, UART capture that refuses a second reader, paced typing, perf runs, soak and its checker; version from `git describe` |
+| `tools/*`, `cmake/version.cmake`, `.github/workflows/ci.yml` | build, flash with `reset halt`, UART capture that refuses a second reader, paced typing, perf runs, soak and its checker; version from `git describe`, and the build date |
 
 **Adapt.** The structure carries over and the guest-specific parts change:
 
@@ -1100,8 +1109,8 @@ RP2350's always-on timer, which survives its reboot into the emulator, and
 its local offset in POWMAN's scratch registers; `picocalc_shell_time()`
 reads both. The stamp is local time at the offset the shell had when it
 started the emulator. The emulator only reads the clock and never sets it.
-The calendar is in the core (`calendar.c`) and `test_fattime` checks it against the system's `gmtime` across
-FAT's 1980–2107. Verified on a Plus 2 on 2026-10-28: with the emulator
+The calendar is in the core (`calendar.c`) and `test_fattime` checks it
+against the system's `gmtime` across FAT's 1980–2107. Verified on a Plus 2 on 2026-10-28: with the emulator
 started from the shell, Save settings wrote the settings file, and back in
 the shell its date and time were correct. Not checked: a stamp after the
 shell's offset has changed.
@@ -1123,9 +1132,8 @@ build has UART1 on those pins and never looks for the chip.
 With neither clock, the stamp is 2026-01-01 00:00, the date `FF_FS_NORTC`
 gave before. `test_ds3231` checks the decoding against `gmtime` across
 2000–2199, and that what is not a time is refused; `test_tz` checks the zones
-against the system's `localtime` over 2000–2037. The owner ran
-the build that ships from the shell's card on 2026-12-19 and reported that
-it works; whether a chip was fitted, and the fixed date, were not recorded.
+against the system's `localtime` over 2000–2037. The owner ran the build that
+ships on the board on 2026-12-19 and reported that it works; whether a chip was fitted, and the fixed date, were not recorded.
 
 ### 10.2 The ROM
 
@@ -1334,21 +1342,23 @@ saved only by a menu action, no flash writes (EL §8.7). Keys: `ram`
 layout's name, at most 16 characters, or `standard`, the default),
 `boot_tape` (a path, or a bare name in `/ace/tapes/`; empty is none),
 `perf_line` (`on`/`off`, default `off`), `fast_tape` (`on`/`off`,
-default `on`: the trap, or the signal, §10.4; added in M13), and, as
-pico-atom has them (M15), `status` (`on`/`off`, default `on`) and
-`backlight` (1–15; unset leaves the panel's own), and `timezone` (a POSIX TZ
+default `on`: the trap, or the signal, §10.4; added in M13), `status` (`on`/`off`, default `on`) and
+`backlight` (1–15; unset leaves the panel's own), both as pico-atom has them
+(M15), and `timezone` (a POSIX TZ
 string, such as `EST5EDT` or `GMT0BST,M3.5.0/1,M10.5.0`, default UTC: the zone
 a DS3231's time is stamped on files in, §10.1; added on 2026-12-19). The menu
 does not set `timezone`, so a save leaves its line as it stands, right or
-wrong. Names and values are read in either
-case, and a `#` at the start of a line or after a space begins a comment.
+wrong. Names and values are read in either case (but a zone's `J` and `M`
+rules are capitals), and a `#` at the start of a line or after a space begins a comment.
 Build-time `BOOT_*` overrides win (EL §13.1); M9 has `PICO_ACE_BOOT_RAM`.
 
 The parser and the in-place rewriter are pico-atom's `settings.*`, with
 these keys (§4.6), and `test_settings` came with them. M10 changed one rule:
 a refused value is replaced by the value in force when no other line gives
 that key a good value, and made a comment when one does, so that saving
-clears the problem the status row names. Core 1 reads the
+clears the problem the status row names. `timezone` is the exception: a save
+does not touch a refused one, so its problem stays named until the file is
+corrected. Core 1 reads the
 file at boot, before core 0 powers the machine on, because `ram` is the
 machine. As of M9 only `ram` is applied; the other keys are read and
 checked, so a mistake in them is named, and M10 applies them. M15
@@ -1526,7 +1536,8 @@ every test of a timing rule has a control that must fail.
 | Audio | edge model to 1 LSB; rational sample count after any run; DC blocker settles |
 | Keyboard | every code maps to one binding; no swallowed chords; release undoes press across a layout change |
 | Media | `.tap` parse and write round trip; the signal against the ROM's own `SAVE`, edge for edge, and through its `LOAD` with the trap off (`test_cassette`); `.ace` decode of sample files; `.sav` round trip; torn and foreign files leave the machine unchanged |
-| Settings | in-place edit keeps comments, order and line endings; duplicate key refused; rewrite parses back |
+| Settings | in-place edit keeps comments, order and line endings; duplicate key refused; rewrite parses back; a `timezone` line survives a save, right or wrong |
+| File times | `fattime` and `ds3231` against the system's `gmtime`, `tz` against its `localtime`; registers and zones that are not valid refused (§10.1) |
 
 ### 13.3 The real ROM on the host
 

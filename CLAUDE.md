@@ -10,9 +10,9 @@ ROM, a 32×24 character display from 768 bytes of screen RAM and 1 KiB of
 character RAM, a 40-key matrix, and a one-bit speaker and tape port.
 
 **Status, 2026-10-05: all sixteen milestones (M0–M15) are done**
-(`docs/design.md` §15). The record of each (what was verified, on which
+(`docs/design.md` §15); later work is logged by date. The record of each (what was verified, on which
 board, on what date, and what was not checked) is in
-`docs/milestones.md`. Add to it there for any later milestone. The
+`docs/milestones.md`. Add to it there for any later work. The
 board used throughout is a Plus 2 W, id `7458DC82A89AAC12`, at 150 MHz.
 
 **Settled decisions** (`docs/design.md` §18, 2026-10-03): the power-on
